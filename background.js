@@ -22,6 +22,14 @@ async function getTabUnlocks() {
 }
 const setTabUnlocks = (tabUnlocks) => browser.storage.session.set({ tabUnlocks });
 
+// tab unlock is tied to exact page URL (hash + ?t= ignored). URL change → relock, reload ok.
+function normUrl(href) {
+  const u = new URL(href);
+  u.hash = "";
+  u.searchParams.delete("t");
+  return u.href;
+}
+
 // ---------- matching
 function matchDomain(host, list) {
   host = host.toLowerCase();
@@ -92,7 +100,8 @@ function nextStart(w, nowMs) {
 }
 
 // ---------- state
-async function getState(tabId, host) {
+async function getState(tabId, url) {
+  const host = url.hostname;
   const d = await load();
   const now = Date.now();
   const dom = matchDomain(host, d.blocklist);
@@ -119,12 +128,13 @@ async function getState(tabId, host) {
   if (!dom) return { ...base, blocked: false };
   if ((d.unlocks[dom] || 0) > now) return { ...base, blocked: false };
   const tu = await getTabUnlocks();
-  if ((tu[tabId] || []).includes(dom)) return { ...base, blocked: false };
+  const here = normUrl(url.href);
+  if ((tu[tabId] || []).some((e) => e.domain === dom && e.url === here)) return { ...base, blocked: false };
   return { ...base, blocked: true, reason: "site", canUnlock: true, domain: dom };
 }
 
-async function unlock(tabId, host, msg) {
-  const st = await getState(tabId, host);
+async function unlock(tabId, url, msg) {
+  const st = await getState(tabId, url);
   if (!st.blocked) return { ok: true };
   if (!st.canUnlock) return { ok: false, error: "Unlock already used this blackout." };
   const d = await load();
@@ -145,7 +155,7 @@ async function unlock(tabId, host, msg) {
     });
   } else if (msg.mode === "tab") {
     const tu = await getTabUnlocks();
-    tu[tabId] = [...new Set([...(tu[tabId] || []), st.domain])];
+    tu[tabId] = [...(tu[tabId] || []).filter((e) => e.domain !== st.domain), { domain: st.domain, url: normUrl(url.href) }];
     await setTabUnlocks(tu);
   } else {
     if (!(minutes >= 1)) return { ok: false, error: "Pick minutes." };
@@ -227,8 +237,8 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
     return;
   }
   if (!/^https?:$/.test(url.protocol)) return { blocked: false };
-  if (msg.type === "getState") return getState(tab.id, url.hostname);
-  if (msg.type === "unlock") return unlock(tab.id, url.hostname, msg);
+  if (msg.type === "getState") return getState(tab.id, url);
+  if (msg.type === "unlock") return unlock(tab.id, url, msg);
   if (msg.type === "leave") {
     await browser.tabs.remove(tab.id);
     return { ok: true };

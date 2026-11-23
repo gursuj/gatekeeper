@@ -168,7 +168,7 @@
       h("div", { class: "row" }, custom, customBtn),
     ];
     if (s.reason === "site") {
-      kids.push(h("div", { class: "row" }, h("button", { onclick: () => go({ mode: "tab" }) }, "📑 This tab only (until closed)")));
+      kids.push(h("div", { class: "row" }, h("button", { onclick: () => go({ mode: "tab" }) }, "📑 This page only")));
     }
     kids.push(err, h("div", { class: "row" }, h("button", { onclick: showBlocked }, "↩️ Cancel")));
     setBody(...kids);
