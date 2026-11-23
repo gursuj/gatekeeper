@@ -3,11 +3,20 @@
 <head>
   <meta charset="utf-8">
   <title>Gatekeeper options</title>
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="options.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <main>
-    <h1>Gatekeeper</h1>
+    <header>
+      <h1>Gatekeeper</h1>
+      <select id="theme" aria-label="Theme">
+        <option value="system">🖥️ System</option>
+        <option value="light">☀️ Light</option>
+        <option value="dark">🌙 Dark</option>
+      </select>
+    </header>
 
     <section>
       <h2>Blocked domains</h2>
@@ -16,15 +25,25 @@
     </section>
 
     <section>
-      <h2>Blackout windows</h2>
-      <p class="hint">All sites blocked. One unlock per window. Overnight ranges ok (22:00 to 06:00).</p>
+      <h2>Allowed URLs</h2>
+      <p class="hint">
+        Pages that stay open inside blocked domains (e.g. call links). One per line.
+        Matches from the start of <code>host/path</code>; <code>*</code> is a wildcard.
+        Example: <code>facebook.com/groupcall</code>. Does not apply during time slots.
+      </p>
+      <textarea id="whitelist" rows="5" spellcheck="false"></textarea>
+    </section>
+
+    <section>
+      <h2>Time slots</h2>
+      <p class="hint">All sites blocked. One unlock per slot. Overnight ranges ok (22:00 to 06:00).</p>
       <div id="windows"></div>
-      <button id="addWindow" type="button">+ Add window</button>
+      <button id="addWindow" type="button">+ Add time slot</button>
     </section>
 
     <section>
       <h2>Settings</h2>
-      <label>Warn before blackout (min, 0 = off)
+      <label>Warn before time slot starts (min, 0 = off)
         <input id="notifyLeadMin" type="number" min="0" max="120">
       </label>
       <label>Pause before unlock (sec)
@@ -36,7 +55,16 @@
     <span id="status"></span>
 
     <section>
-      <h2>Blackout unlock log</h2>
+      <h2>Backup</h2>
+      <p class="hint">Domains, allowed URLs, time slots and settings. Log and active unlocks are not included.</p>
+      <button id="export" type="button">⬇️ Export settings</button>
+      <button id="import" type="button">⬆️ Import settings</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <span id="backupStatus"></span>
+    </section>
+
+    <section>
+      <h2>Time slot unlock log</h2>
       <p id="logSummary" class="hint"></p>
       <ul id="log"></ul>
       <button id="clearLog" type="button">Clear log</button>

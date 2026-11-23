@@ -1,0 +1,38 @@
+/* Light default. Dark when OS is dark (unless forced light) or forced dark via data-theme. */
+:root {
+  --bg: #f3f4f6;
+  --card: #fff;
+  --fg: #111827;
+  --muted: #6b7280;
+  --border: #d1d5db;
+  --border-soft: #e5e7eb;
+  --hover: #f3f4f6;
+  --ok: #059669;
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111827;
+    --card: #1f2937;
+    --fg: #f9fafb;
+    --muted: #9ca3af;
+    --border: #374151;
+    --border-soft: #374151;
+    --hover: #374151;
+    --ok: #34d399;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111827;
+  --card: #1f2937;
+  --fg: #f9fafb;
+  --muted: #9ca3af;
+  --border: #374151;
+  --border-soft: #374151;
+  --hover: #374151;
+  --ok: #34d399;
+  color-scheme: dark;
+}

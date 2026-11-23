@@ -17,5 +17,10 @@
       "run_at": "document_start"
     }
   ],
-  "options_ui": { "page": "options.html", "open_in_tab": true }
+  "action": {
+    "default_title": "Gatekeeper",
+    "default_icon": "icon.svg",
+    "default_popup": "popup.html"
+  },
+  "options_ui":{ "page": "options.html", "open_in_tab": true }
 }

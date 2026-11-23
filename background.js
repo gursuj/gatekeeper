@@ -2,6 +2,7 @@
 
 const DEFAULTS = {
   blocklist: [],
+  whitelist: [], // url patterns allowed inside blocked domains: "host/path" prefix, * wildcard
   settings: { notifyLeadMin: 5, pauseSec: 5 },
   windows: [], // {id,label,days:[0-6],start:"HH:MM",end:"HH:MM"}
   unlocks: {}, // domain -> expiresAt ms
@@ -40,7 +41,15 @@ function matchDomain(host, list) {
   return best;
 }
 
-// ---------- blackout windows
+function isWhitelisted(url, patterns) {
+  const key = (url.hostname.replace(/^www\./, "") + url.pathname + url.search).toLowerCase();
+  return patterns.some((p) => {
+    const re = new RegExp("^" + p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*"));
+    return re.test(key);
+  });
+}
+
+// ---------- time slots (blackout windows)
 const toMin = (s) => {
   const [h, m] = s.split(":").map(Number);
   return h * 60 + m;
@@ -126,6 +135,7 @@ async function getState(tabId, url) {
   }
 
   if (!dom) return { ...base, blocked: false };
+  if (isWhitelisted(url, d.whitelist)) return { ...base, blocked: false };
   if ((d.unlocks[dom] || 0) > now) return { ...base, blocked: false };
   const tu = await getTabUnlocks();
   const here = normUrl(url.href);
@@ -261,7 +271,7 @@ browser.webNavigation.onHistoryStateUpdated.addListener((det) => {
 
 browser.storage.onChanged.addListener(async (changes, area) => {
   if (area !== "local") return;
-  if (changes.blocklist || changes.windows || changes.settings) {
+  if (changes.blocklist || changes.whitelist || changes.windows || changes.settings) {
     await rescheduleAll();
     await recheckAll();
   }

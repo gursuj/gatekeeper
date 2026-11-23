@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gatekeeper</title>
+  <link rel="stylesheet" href="theme.css">
+  <script src="theme.js"></script>
+  <style>
+    body { margin: 0; padding: 12px; width: 260px; font: 14px system-ui, sans-serif; background: var(--card); color: var(--fg); }
+    button { display: block; width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 10px;
+      font: inherit; text-align: left; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer; }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { color: var(--muted); cursor: default; }
+    #block:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #111827; font-weight: 600; }
+    #block:hover:not(:disabled) { background: var(--accent-hover); }
+    button:last-child { margin: 0; }
+  </style>
+</head>
+<body>
+  <button id="block" type="button" disabled>…</button>
+  <button id="prefs" type="button">⚙️ Open preferences</button>
+  <script src="popup.js"></script>
+</body>
+</html>

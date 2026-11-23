@@ -1,9 +1,13 @@
 "use strict";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const $ = (id) => document.getElementById(id);
 
 const normDomain = (s) =>
   s.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[\/?#]/)[0];
+const normPattern = (s) =>
+  s.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split("#")[0];
+const lines = (txt, fn) => [...new Set(txt.split("\n").map(fn).filter(Boolean))];
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -14,6 +18,11 @@ function h(tag, attrs = {}, ...kids) {
   }
   for (const kid of kids) el.append(kid);
   return el;
+}
+
+function flash(id, text) {
+  $(id).textContent = text;
+  setTimeout(() => ($(id).textContent = ""), 2500);
 }
 
 function windowRow(w) {
@@ -52,11 +61,15 @@ function readWindows() {
 async function render() {
   const d = await browser.storage.local.get({
     blocklist: [],
+    whitelist: [],
     settings: { notifyLeadMin: 5, pauseSec: 5 },
     windows: [],
     blackoutLog: [],
+    theme: "system",
   });
+  $("theme").value = d.theme;
   $("blocklist").value = d.blocklist.join("\n");
+  $("whitelist").value = d.whitelist.join("\n");
   $("notifyLeadMin").value = d.settings.notifyLeadMin ?? 5;
   $("pauseSec").value = d.settings.pauseSec ?? 5;
   $("windows").replaceChildren(...d.windows.map(windowRow));
@@ -83,23 +96,85 @@ $("addWindow").addEventListener("click", () => {
 });
 
 $("save").addEventListener("click", async () => {
-  const blocklist = [...new Set($("blocklist").value.split("\n").map(normDomain).filter(Boolean))];
   await browser.storage.local.set({
-    blocklist,
+    blocklist: lines($("blocklist").value, normDomain),
+    whitelist: lines($("whitelist").value, normPattern),
     windows: readWindows(),
     settings: {
       notifyLeadMin: Math.max(0, Number($("notifyLeadMin").value) || 0),
       pauseSec: Math.max(0, Number($("pauseSec").value) || 0),
     },
   });
-  $("status").textContent = "Saved";
-  setTimeout(() => ($("status").textContent = ""), 1500);
+  flash("status", "Saved");
   render();
 });
+
+// theme applies instantly, no Save needed
+$("theme").addEventListener("change", (e) => browser.storage.local.set({ theme: e.target.value }));
 
 $("clearLog").addEventListener("click", async () => {
   await browser.storage.local.set({ blackoutLog: [] });
   render();
+});
+
+// ---------- export / import
+function sanitize(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("Not a Gatekeeper settings file");
+  const strs = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === "string") : []);
+  const windows = (Array.isArray(o.windows) ? o.windows : [])
+    .filter((w) => w && TIME_RE.test(w.start) && TIME_RE.test(w.end) && Array.isArray(w.days))
+    .map((w) => ({
+      id: String(w.id || "").replace(/[^\w-]/g, "") || crypto.randomUUID(),
+      label: String(w.label || "").slice(0, 60),
+      days: [...new Set(w.days.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))],
+      start: w.start,
+      end: w.end,
+    }))
+    .filter((w) => w.days.length);
+  const s = o.settings || {};
+  return {
+    blocklist: [...new Set(strs(o.blocklist).map(normDomain).filter(Boolean))],
+    whitelist: [...new Set(strs(o.whitelist).map(normPattern).filter(Boolean))],
+    windows,
+    settings: {
+      notifyLeadMin: Math.min(120, Math.max(0, Number(s.notifyLeadMin) || 0)),
+      pauseSec: Math.min(60, Math.max(0, Number(s.pauseSec) || 0)),
+    },
+  };
+}
+
+$("export").addEventListener("click", async () => {
+  const d = await browser.storage.local.get({
+    blocklist: [],
+    whitelist: [],
+    windows: [],
+    settings: { notifyLeadMin: 5, pauseSec: 5 },
+  });
+  const data = { app: "gatekeeper", version: 1, ...d };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = h("a", { href: url, download: `gatekeeper-settings-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+$("import").addEventListener("click", () => $("importFile").click());
+
+$("importFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const clean = sanitize(JSON.parse(await file.text()));
+    const msg = `Replace current settings with import?\n${clean.blocklist.length} domains, ${clean.whitelist.length} allowed URLs, ${clean.windows.length} time slots.`;
+    if (!confirm(msg)) return;
+    await browser.storage.local.set(clean);
+    await render();
+    flash("backupStatus", "Imported");
+  } catch (err) {
+    flash("backupStatus", `Import failed: ${err.message}`);
+  }
 });
 
 render();
