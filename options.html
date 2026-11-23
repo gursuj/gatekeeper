@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gatekeeper options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Gatekeeper</h1>
+
+    <section>
+      <h2>Blocked domains</h2>
+      <p class="hint">One per line. <code>youtube.com</code> also covers subdomains.</p>
+      <textarea id="blocklist" rows="8" spellcheck="false"></textarea>
+    </section>
+
+    <section>
+      <h2>Blackout windows</h2>
+      <p class="hint">All sites blocked. One unlock per window. Overnight ranges ok (22:00 to 06:00).</p>
+      <div id="windows"></div>
+      <button id="addWindow" type="button">+ Add window</button>
+    </section>
+
+    <section>
+      <h2>Settings</h2>
+      <label>Warn before blackout (min, 0 = off)
+        <input id="notifyLeadMin" type="number" min="0" max="120">
+      </label>
+      <label>Pause before unlock (sec)
+        <input id="pauseSec" type="number" min="0" max="60">
+      </label>
+    </section>
+
+    <button id="save" class="primary" type="button">Save</button>
+    <span id="status"></span>
+
+    <section>
+      <h2>Blackout unlock log</h2>
+      <p id="logSummary" class="hint"></p>
+      <ul id="log"></ul>
+      <button id="clearLog" type="button">Clear log</button>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

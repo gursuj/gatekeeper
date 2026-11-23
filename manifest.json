@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Gatekeeper",
+  "version": "0.1.0",
+  "description": "Block distracting sites. Choose unlock length every time, per domain.",
+  "icons": { "48": "icon.svg", "96": "icon.svg" },
+  "browser_specific_settings": {
+    "gecko": { "id": "gatekeeper@local", "strict_min_version": "115.0" }
+  },
+  "permissions": ["storage", "alarms", "notifications", "webNavigation", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "options_ui": { "page": "options.html", "open_in_tab": true }
+}
