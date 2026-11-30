@@ -20,33 +20,33 @@
 
     <section>
       <h2>Blocked domains</h2>
-      <p class="hint">One per line. <code>youtube.com</code> also covers subdomains.</p>
+      <p class="hint">Add one domain per line. Subdomains are included, so <code>youtube.com</code> also covers <code>m.youtube.com</code>.</p>
       <textarea id="blocklist" rows="8" spellcheck="false"></textarea>
     </section>
 
     <section>
       <h2>Allowed URLs</h2>
       <p class="hint">
-        Pages that stay open inside blocked domains (e.g. call links). One per line.
-        Matches from the start of <code>host/path</code>; <code>*</code> is a wildcard.
-        Example: <code>facebook.com/groupcall</code>. Does not apply during time slots.
+        Pages that stay open even on a blocked domain, like call links. One per line,
+        matched from the start of <code>host/path</code>. Use <code>*</code> as a wildcard,
+        e.g. <code>facebook.com/groupcall</code>. These don't apply during time slots.
       </p>
       <textarea id="whitelist" rows="5" spellcheck="false"></textarea>
     </section>
 
     <section>
       <h2>Time slots</h2>
-      <p class="hint">All sites blocked. One unlock per slot. Overnight ranges ok (22:00 to 06:00).</p>
-      <div id="windows"></div>
-      <button id="addWindow" type="button">+ Add time slot</button>
+      <p class="hint">Every site is blocked during a time slot, with one unlock allowed per slot. Overnight ranges work, like 22:00 to 06:00.</p>
+      <div id="timeslots"></div>
+      <button id="addTimeslot" type="button">+ Add time slot</button>
     </section>
 
     <section>
       <h2>Settings</h2>
-      <label>Warn before time slot starts (min, 0 = off)
+      <label>Heads-up before a time slot starts (minutes, 0 to turn off)
         <input id="notifyLeadMin" type="number" min="0" max="120">
       </label>
-      <label>Pause before unlock (sec)
+      <label>Wait before unlocking (seconds)
         <input id="pauseSec" type="number" min="0" max="60">
       </label>
     </section>
@@ -56,7 +56,7 @@
 
     <section>
       <h2>Backup</h2>
-      <p class="hint">Domains, allowed URLs, time slots and settings. Log and active unlocks are not included.</p>
+      <p class="hint">Saves your domains, allowed URLs, time slots and settings. The unlock log and current unlocks aren't included.</p>
       <button id="export" type="button">⬇️ Export settings</button>
       <button id="import" type="button">⬆️ Import settings</button>
       <input id="importFile" type="file" accept="application/json,.json" hidden>

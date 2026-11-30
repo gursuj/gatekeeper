@@ -16,3 +16,11 @@ Goal: see if blocking changes behaviour, or just gets clicked through.
 - Sync across devices
 - Strict toggle per blackout window
 - Chrome port
+
+## Firefox for Android (findings, not started)
+- Works as-is: alarms, storage, popup, options page, content script overlay
+- Fix: `browser.notifications` missing on Android. Guard `notifyWarn` in `background.js`. No heads-up on mobile
+- Weaker: Android suspends background scripts, so time slot alarms can lag. Blocking still enforced on page load / visibility (state recomputed from clock)
+- Install: release Android Firefox mostly installs AMO-listed add-ons only. Unlisted `.xpi` sideload is limited (unsure of options). Realistic routes: list on AMO, or USB `about:debugging` (temporary)
+- Manifest: `gecko` min 140 (desktop), `gecko_android` min 142 (data_collection_permissions support)
+- Check: popup UI and options page layout at phone width

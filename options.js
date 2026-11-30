@@ -25,7 +25,7 @@ function flash(id, text) {
   setTimeout(() => ($(id).textContent = ""), 2500);
 }
 
-function windowRow(w) {
+function slotRow(w) {
   const row = h("div", { class: "win" });
   row.dataset.id = w.id;
   const label = h("input", { type: "text", placeholder: "Label (e.g. Bedtime)", value: w.label || "" });
@@ -46,7 +46,7 @@ function windowRow(w) {
   return row;
 }
 
-function readWindows() {
+function readSlots() {
   return [...document.querySelectorAll(".win")]
     .map((r) => ({
       id: r.dataset.id,
@@ -63,7 +63,7 @@ async function render() {
     blocklist: [],
     whitelist: [],
     settings: { notifyLeadMin: 5, pauseSec: 5 },
-    windows: [],
+    timeslots: [],
     blackoutLog: [],
     theme: "system",
   });
@@ -72,7 +72,7 @@ async function render() {
   $("whitelist").value = d.whitelist.join("\n");
   $("notifyLeadMin").value = d.settings.notifyLeadMin ?? 5;
   $("pauseSec").value = d.settings.pauseSec ?? 5;
-  $("windows").replaceChildren(...d.windows.map(windowRow));
+  $("timeslots").replaceChildren(...d.timeslots.map(slotRow));
   renderLog(d.blackoutLog);
 }
 
@@ -80,7 +80,7 @@ function renderLog(log) {
   const now = Date.now();
   const week = log.filter((e) => e.ts > now - 7 * 864e5).length;
   const month = log.filter((e) => e.ts > now - 30 * 864e5).length;
-  $("logSummary").textContent = `${week} unlocks in last 7 days, ${month} in last 30. Domain only, no URLs.`;
+  $("logSummary").textContent = `${week} unlocks in the last 7 days, ${month} in the last 30. Only domains are logged, never full URLs.`;
   $("log").replaceChildren(
     ...log
       .slice(-50)
@@ -89,9 +89,9 @@ function renderLog(log) {
   );
 }
 
-$("addWindow").addEventListener("click", () => {
-  $("windows").append(
-    windowRow({ id: crypto.randomUUID(), label: "Bedtime", days: [0, 1, 2, 3, 4, 5, 6], start: "22:00", end: "06:00" })
+$("addTimeslot").addEventListener("click", () => {
+  $("timeslots").append(
+    slotRow({ id: crypto.randomUUID(), label: "Bedtime", days: [0, 1, 2, 3, 4, 5, 6], start: "22:00", end: "06:00" })
   );
 });
 
@@ -99,7 +99,7 @@ $("save").addEventListener("click", async () => {
   await browser.storage.local.set({
     blocklist: lines($("blocklist").value, normDomain),
     whitelist: lines($("whitelist").value, normPattern),
-    windows: readWindows(),
+    timeslots: readSlots(),
     settings: {
       notifyLeadMin: Math.max(0, Number($("notifyLeadMin").value) || 0),
       pauseSec: Math.max(0, Number($("pauseSec").value) || 0),
@@ -121,7 +121,7 @@ $("clearLog").addEventListener("click", async () => {
 function sanitize(o) {
   if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("Not a Gatekeeper settings file");
   const strs = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === "string") : []);
-  const windows = (Array.isArray(o.windows) ? o.windows : [])
+  const timeslots = (Array.isArray(o.timeslots) ? o.timeslots : [])
     .filter((w) => w && TIME_RE.test(w.start) && TIME_RE.test(w.end) && Array.isArray(w.days))
     .map((w) => ({
       id: String(w.id || "").replace(/[^\w-]/g, "") || crypto.randomUUID(),
@@ -135,7 +135,7 @@ function sanitize(o) {
   return {
     blocklist: [...new Set(strs(o.blocklist).map(normDomain).filter(Boolean))],
     whitelist: [...new Set(strs(o.whitelist).map(normPattern).filter(Boolean))],
-    windows,
+    timeslots,
     settings: {
       notifyLeadMin: Math.min(120, Math.max(0, Number(s.notifyLeadMin) || 0)),
       pauseSec: Math.min(60, Math.max(0, Number(s.pauseSec) || 0)),
@@ -147,7 +147,7 @@ $("export").addEventListener("click", async () => {
   const d = await browser.storage.local.get({
     blocklist: [],
     whitelist: [],
-    windows: [],
+    timeslots: [],
     settings: { notifyLeadMin: 5, pauseSec: 5 },
   });
   const data = { app: "gatekeeper", version: 1, ...d };
@@ -167,7 +167,7 @@ $("importFile").addEventListener("change", async (e) => {
   if (!file) return;
   try {
     const clean = sanitize(JSON.parse(await file.text()));
-    const msg = `Replace current settings with import?\n${clean.blocklist.length} domains, ${clean.whitelist.length} allowed URLs, ${clean.windows.length} time slots.`;
+    const msg = `Replace your current settings with this file?\n${clean.blocklist.length} domains, ${clean.whitelist.length} allowed URLs, ${clean.timeslots.length} time slots.`;
     if (!confirm(msg)) return;
     await browser.storage.local.set(clean);
     await render();

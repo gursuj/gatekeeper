@@ -1,13 +1,14 @@
 "use strict";
 
 const DEFAULTS = {
+  theme: "system", // system | light | dark
   blocklist: [],
   whitelist: [], // url patterns allowed inside blocked domains: "host/path" prefix, * wildcard
   settings: { notifyLeadMin: 5, pauseSec: 5 },
-  windows: [], // {id,label,days:[0-6],start:"HH:MM",end:"HH:MM"}
+  timeslots: [], // {id,label,days:[0-6],start:"HH:MM",end:"HH:MM"}
   unlocks: {}, // domain -> expiresAt ms
   blackoutUnlock: null, // {key,domain,expiresAt}
-  blackoutLog: [], // {ts,domain,minutes,windowId}
+  blackoutLog: [], // {ts,domain,minutes,slotId}
 };
 
 async function load() {
@@ -49,7 +50,7 @@ function isWhitelisted(url, patterns) {
   });
 }
 
-// ---------- time slots (blackout windows)
+// ---------- time slots
 const toMin = (s) => {
   const [h, m] = s.split(":").map(Number);
   return h * 60 + m;
@@ -61,10 +62,10 @@ function atTime(base, mins) {
   return d.getTime();
 }
 
-function activeWindow(windows, now) {
+function activeSlot(slots, now) {
   const cur = now.getHours() * 60 + now.getMinutes();
   const day = now.getDay();
-  for (const w of windows) {
+  for (const w of slots) {
     const s = toMin(w.start);
     const e = toMin(w.end);
     let startDate = null;
@@ -114,8 +115,8 @@ async function getState(tabId, url) {
   const d = await load();
   const now = Date.now();
   const dom = matchDomain(host, d.blocklist);
-  const aw = activeWindow(d.windows, new Date(now));
-  const base = { pauseSec: d.settings.pauseSec };
+  const aw = activeSlot(d.timeslots, new Date(now));
+  const base = { pauseSec: d.settings.pauseSec, theme: d.theme };
 
   if (aw) {
     const domain = dom || host.toLowerCase().replace(/^www\./, "");
@@ -127,7 +128,7 @@ async function getState(tabId, url) {
       ...base,
       blocked: true,
       reason: "blackout",
-      label: aw.w.label || "Blackout",
+      label: aw.w.label || "Time slot",
       canUnlock: !(bu && bu.key === aw.key),
       endsAt: aw.endsAt,
       domain,
@@ -146,29 +147,29 @@ async function getState(tabId, url) {
 async function unlock(tabId, url, msg) {
   const st = await getState(tabId, url);
   if (!st.blocked) return { ok: true };
-  if (!st.canUnlock) return { ok: false, error: "Unlock already used this blackout." };
+  if (!st.canUnlock) return { ok: false, error: "You've already used your one unlock for this time slot." };
   const d = await load();
   const now = Date.now();
   let minutes = Math.floor(Number(msg.minutes));
 
   if (st.reason === "blackout") {
-    if (!(minutes >= 1)) return { ok: false, error: "Pick minutes." };
+    if (!(minutes >= 1)) return { ok: false, error: "Enter a number of minutes." };
     minutes = Math.min(minutes, Math.max(1, Math.ceil((st.endsAt - now) / 60000)));
-    const aw = activeWindow(d.windows, new Date(now));
+    const aw = activeSlot(d.timeslots, new Date(now));
     await browser.storage.local.set({
       blackoutUnlock: {
         key: aw.key,
         domain: st.domain,
         expiresAt: Math.min(now + minutes * 60000, st.endsAt),
       },
-      blackoutLog: [...d.blackoutLog, { ts: now, domain: st.domain, minutes, windowId: aw.w.id }].slice(-500),
+      blackoutLog: [...d.blackoutLog, { ts: now, domain: st.domain, minutes, slotId: aw.w.id }].slice(-500),
     });
   } else if (msg.mode === "tab") {
     const tu = await getTabUnlocks();
     tu[tabId] = [...(tu[tabId] || []).filter((e) => e.domain !== st.domain), { domain: st.domain, url: normUrl(url.href) }];
     await setTabUnlocks(tu);
   } else {
-    if (!(minutes >= 1)) return { ok: false, error: "Pick minutes." };
+    if (!(minutes >= 1)) return { ok: false, error: "Enter a number of minutes." };
     minutes = Math.min(minutes, 24 * 60);
     d.unlocks[st.domain] = now + minutes * 60000;
     await browser.storage.local.set({ unlocks: d.unlocks });
@@ -201,10 +202,10 @@ async function rescheduleAll() {
   };
   for (const [dom, exp] of Object.entries(d.unlocks)) mk("exp:" + dom, exp);
   if (d.blackoutUnlock) mk("bo-exp", d.blackoutUnlock.expiresAt);
-  const aw = activeWindow(d.windows, new Date(now));
+  const aw = activeSlot(d.timeslots, new Date(now));
   if (aw) mk("win-end", aw.endsAt);
   const lead = d.settings.notifyLeadMin;
-  for (const w of d.windows) {
+  for (const w of d.timeslots) {
     const st = nextStart(w, now);
     if (!st) continue;
     mk("win-start:" + w.id, st);
@@ -217,15 +218,15 @@ async function recheckAll() {
   for (const t of tabs) browser.tabs.sendMessage(t.id, { type: "recheck" }).catch(() => {});
 }
 
-async function notifyWarn(windowId) {
+async function notifyWarn(slotId) {
   const d = await load();
-  const w = d.windows.find((x) => x.id === windowId);
+  const w = d.timeslots.find((x) => x.id === slotId);
   if (!w) return;
   await browser.notifications.create({
     type: "basic",
     iconUrl: browser.runtime.getURL("icon.svg"),
-    title: `${w.label || "Blackout"} starts soon`,
-    message: `All sites get blocked at ${w.start} (in ${d.settings.notifyLeadMin} min). Wrap up.`,
+    title: `${w.label || "Time slot"} starts soon`,
+    message: `Everything gets blocked at ${w.start}, in ${d.settings.notifyLeadMin} min. Time to wrap up.`,
   });
 }
 
@@ -271,7 +272,7 @@ browser.webNavigation.onHistoryStateUpdated.addListener((det) => {
 
 browser.storage.onChanged.addListener(async (changes, area) => {
   if (area !== "local") return;
-  if (changes.blocklist || changes.whitelist || changes.windows || changes.settings) {
+  if (changes.blocklist || changes.whitelist || changes.timeslots || changes.settings || changes.theme) {
     await rescheduleAll();
     await recheckAll();
   }

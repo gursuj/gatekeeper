@@ -14,14 +14,14 @@ document.getElementById("prefs").addEventListener("click", () => {
     if (/^https?:$/.test(u.protocol)) host = u.hostname.toLowerCase().replace(/^www\./, "");
   } catch {}
   if (!host) {
-    btn.textContent = "Can't block this page";
+    btn.textContent = "This page can't be blocked";
     return;
   }
 
   const { blocklist = [] } = await browser.storage.local.get("blocklist");
   const covered = blocklist.find((d) => host === d || host.endsWith("." + d));
   if (covered) {
-    btn.textContent = `✅ ${covered} is blocked`;
+    btn.textContent = `✅ ${covered} is already blocked`;
     return;
   }
 
@@ -30,7 +30,7 @@ document.getElementById("prefs").addEventListener("click", () => {
   btn.addEventListener("click", async () => {
     btn.disabled = true;
     await browser.storage.local.set({ blocklist: [...blocklist, host] });
-    btn.textContent = `✅ Blocked ${host}`;
+    btn.textContent = `✅ ${host} is now blocked`;
     setTimeout(() => window.close(), 600);
   });
 })();

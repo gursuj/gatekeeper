@@ -2,23 +2,28 @@
 (() => {
   const HIDE_ID = "__gk_hide__";
   const CSS = `
-    :host { all: initial; position: fixed; inset: 0; z-index: 2147483647; visibility: visible !important; }
-    .wrap { position: fixed; inset: 0; background: #111827; color: #f9fafb; display: flex;
+    :host { all: initial; position: fixed; inset: 0; z-index: 2147483647; visibility: visible !important;
+      --bg: #f9fafb; --fg: #111827; --muted: #6b7280; --card: #fff; --border: #d1d5db; --hover: #f3f4f6; --err: #dc2626; }
+    @media (prefers-color-scheme: dark) {
+      :host(:not([data-theme="light"])) { --bg: #111827; --fg: #f9fafb; --muted: #9ca3af; --card: #1f2937; --border: #374151; --hover: #374151; --err: #f87171; }
+    }
+    :host([data-theme="dark"]) { --bg: #111827; --fg: #f9fafb; --muted: #9ca3af; --card: #1f2937; --border: #374151; --hover: #374151; --err: #f87171; }
+    .wrap { position: fixed; inset: 0; background: var(--bg); color: var(--fg); display: flex;
       align-items: center; justify-content: center; font-family: system-ui, sans-serif; }
     .card { max-width: 480px; width: calc(100% - 32px); text-align: center; }
     h1 { font-size: 28px; margin: 0 0 8px; font-weight: 600; }
-    p { color: #9ca3af; margin: 0 0 24px; line-height: 1.5; }
+    p { color: var(--muted); margin: 0 0 24px; line-height: 1.5; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
-    button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 1px solid #374151;
-      background: #1f2937; color: #f9fafb; cursor: pointer; }
-    button:hover { background: #374151; }
+    button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--fg); cursor: pointer; }
+    button:hover { background: var(--hover); }
     button.primary { background: #f59e0b; border-color: #f59e0b; color: #111827; font-weight: 600; }
     button.primary:hover { background: #fbbf24; }
-    input { font: inherit; width: 90px; padding: 10px; border-radius: 8px; border: 1px solid #374151;
-      background: #1f2937; color: #f9fafb; }
+    input { font: inherit; width: 90px; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--fg); }
     .count { font-size: 56px; font-weight: 700; color: #f59e0b; margin: 16px 0; }
-    .err { color: #f87171; margin-top: 8px; }
-    .muted { color: #6b7280; font-size: 14px; }
+    .err { color: var(--err); margin-top: 8px; }
+    .muted { font-size: 14px; }
   `;
 
   let host = null;
@@ -85,7 +90,7 @@
     if (s.reason === "blackout") {
       const kids = [
         h("h1", {}, s.label),
-        h("p", {}, `All sites blocked until ${fmtTime(s.endsAt)}.`),
+        h("p", {}, `Everything is off limits until ${fmtTime(s.endsAt)}.`),
       ];
       if (s.canUnlock) {
         kids.push(
@@ -93,13 +98,13 @@
           h("div", { class: "row" }, h("button", { onclick: startPause }, `🔓 Unlock ${s.domain} (once only)`))
         );
       } else {
-        kids.push(h("p", { class: "muted" }, "Unlock already used this blackout."), leave);
+        kids.push(h("p", { class: "muted" }, "You've already used your one unlock for this time slot."), leave);
       }
       setBody(...kids);
     } else {
       setBody(
-        h("h1", {}, `${s.domain} is blocked`),
-        h("p", {}, "Do you really need this right now?"),
+        h("h1", {}, `${s.domain} is blocked right now`),
+        h("p", {}, "Is this really what you want to be doing right now?"),
         leave,
         h("div", { class: "row" }, h("button", { onclick: startPause }, "🔓 Unlock…"))
       );
@@ -128,8 +133,8 @@
     if (!(left > 0)) return showPicker();
     const num = h("div", { class: "count" }, String(left));
     setBody(
-      h("h1", {}, "Pause."),
-      h("p", {}, "What are you here to do?"),
+      h("h1", {}, "Take a breath."),
+      h("p", {}, "What do you actually need to do here?"),
       num,
       h("div", { class: "row" }, h("button", { onclick: showBlocked }, "↩️ Cancel"))
     );
@@ -150,7 +155,7 @@
     const go = async (payload) => {
       const res = await send({ type: "unlock", ...payload });
       if (res && res.ok) recheck();
-      else err.textContent = (res && res.error) || "Failed.";
+      else err.textContent = (res && res.error) || "Something went wrong. Try again.";
     };
     const presets = [5, 15, 30, 60].map((m) =>
       h("button", { onclick: () => go({ mode: "minutes", minutes: m }) }, `⏱️ ${m} min`)
@@ -163,7 +168,7 @@
     );
     const kids = [
       h("h1", {}, "For how long?"),
-      h("p", {}, s.reason === "blackout" ? `One unlock only. Capped at ${fmtTime(s.endsAt)}.` : s.domain),
+      h("p", {}, s.reason === "blackout" ? `You get one unlock per time slot, and it ends by ${fmtTime(s.endsAt)} at the latest.` : s.domain),
       h("div", { class: "row" }, ...presets),
       h("div", { class: "row" }, custom, customBtn),
     ];
@@ -178,6 +183,8 @@
     blocked = true;
     addHideStyle();
     ensureHost();
+    if (state.theme === "light" || state.theme === "dark") host.dataset.theme = state.theme;
+    else delete host.dataset.theme;
     showBlocked();
     clearInterval(pauseTimer);
     pauseMedia();
