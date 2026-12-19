@@ -11,19 +11,35 @@ Settings and logs stay in local extension storage. The code makes no network req
 - **Unlock one page.** "This page only" opens that exact URL. Reloads stay unlocked. Navigating away relocks it. The unlock also ends when the tab closes or Firefox restarts.
 - **Wait before unlocking.** A countdown runs first (5 seconds by default). Set it to 0 to skip.
 - **Allowed URLs.** Keep specific pages open on a blocked site, like a call link. These don't apply during time slots.
-- **Time slots.** Block every site on set days and times, like 22:00 to 06:00. You get one unlock per slot. It ends at the slot's end time at the latest.
+- **Time slots.** Block every site on set days and times, like 22:00 to 06:00. You get one postpone per slot. It unlocks every site for the time you pick, up to the slot's end. Your normal blocked domains stay blocked.
 - **Heads-up notification.** A warning before a time slot starts (5 minutes by default, 0 to turn off).
-- **Unlock log.** Counts time slot unlocks for the last 7 and 30 days. Only domains are logged, never full URLs.
+- **Unlock log.** Counts time slot unlocks for the last 7 and 30 days. Entries older than 90 days are dropped, and at most 500 are kept. Only domains are logged, never full URLs.
 - **Backup.** Export and import domains, allowed URLs, time slots and settings as JSON.
 - **Theme.** System, light or dark. Applies to the options page, popup and block screen.
 
+## Dev and release builds
+
+- `scripts/build.sh dev` builds `dist/dev/` with ID `gatekeeper-dev@local` and name "Gatekeeper (dev)". Load `dist/dev/manifest.json` via `about:debugging`. It has its own settings and can run next to the signed install. Rerun the script, then click **Reload**, after code changes.
+- `scripts/build.sh release` builds `dist/gatekeeper-<version>.zip` with the published ID, for manual AMO upload. Bump `version` in `manifest.json` first.
+- `scripts/sign.sh` builds, then signs an unlisted version on AMO and saves the `.xpi` to `dist/signed/`. Run `npm install` once. Put `WEB_EXT_API_KEY` (JWT issuer) and `WEB_EXT_API_SECRET` (JWT secret) from AMO > Tools > Manage API Keys in a `.env` file in this folder. It is gitignored.
+
+### Release workflow
+
+1. Bump `version` in `manifest.json`. AMO rejects a repeat version.
+2. Run `scripts/sign.sh`. It builds, uploads as unlisted and waits for signing.
+3. Install the signed `.xpi` from `dist/signed/` via `about:addons` > gear menu > Install Add-on From File.
+
+If the script hangs on "waiting for approval" or you cancel it, the upload already happened. Download the signed `.xpi` from the add-on's page in the AMO developer hub. Don't rerun without bumping `version`.
+
+The signed install and the dev build use different IDs, so they keep separate settings. Use Export/Import to copy settings between them.
+
 ## Install
 
-Needs Firefox 115 or later.
+Needs Firefox 140 or later (Android: 142).
 
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…**.
-3. Select `manifest.json` in this folder.
+3. Run `scripts/build.sh dev` first, then select `dist/dev/manifest.json`.
 
 Firefox removes temporary add-ons when it closes. Repeat these steps after each restart.
 
@@ -34,7 +50,7 @@ After code changes, click **Reload** on the same page.
 1. Open the toolbar popup on a site and click **Block {site}**. Or add domains in Preferences, one per line.
 2. Open a blocked site. The block screen appears.
 3. Click **Unlock…**, wait for the countdown, then pick a length.
-4. Click **For later** to copy the page title and URL and close the tab. Click **Close tab** to just close it.
+4. Click **For later** to copy the page URL and close the tab. Click **Close tab** to just close it.
 
 ### Set a time slot
 
@@ -81,7 +97,11 @@ Files exported before the `windows` → `timeslots` rename won't bring their tim
 - `notifications`: time slot heads-up.
 - `webNavigation`: rechecks single-page apps (like YouTube) when the URL changes.
 - `tabs`: closes tabs from the block screen and ties page unlocks to tabs.
-- `<all_urls>`: needed to block any site you choose.
+- `<all_urls>`: Firefox words this as "access your data on all websites". Why it's needed:
+  - The block screen is a content script that runs on every http/https page. You pick blocked sites at runtime, so they can't be listed in the manifest.
+  - Time slots block every site, so the script must be able to run anywhere.
+  - What it does with that access: reads the page URL (copied by "For later"), pauses `<video>`/`<audio>`, and draws the overlay.
+  - There are no network calls in the code. Data stays in local extension storage. The log holds domains only.
 
 ## Limits
 

@@ -6,7 +6,7 @@
   "icons": { "48": "icon.svg", "96": "icon.svg" },
   "browser_specific_settings": {
     "gecko": {
-      "id": "gatekeeper@local",
+      "id": "{5f85072a-3891-439a-b06e-7522c96a9f10}",
       "strict_min_version": "140.0",
       "data_collection_permissions": { "required": ["none"] }
     },

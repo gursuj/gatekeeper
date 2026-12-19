@@ -7,9 +7,12 @@ const DEFAULTS = {
   settings: { notifyLeadMin: 5, pauseSec: 5 },
   timeslots: [], // {id,label,days:[0-6],start:"HH:MM",end:"HH:MM"}
   unlocks: {}, // domain -> expiresAt ms
-  blackoutUnlock: null, // {key,domain,expiresAt}
+  blackoutUnlock: null, // {key,expiresAt}: postpones the slot for ALL sites
   blackoutLog: [], // {ts,domain,minutes,slotId}
 };
+
+const LOG_MAX_AGE_MS = 90 * 864e5;
+const LOG_MAX_ENTRIES = 500; // ~50 KB worst case
 
 async function load() {
   const d = await browser.storage.local.get(DEFAULTS);
@@ -121,18 +124,18 @@ async function getState(tabId, url) {
   if (aw) {
     const domain = dom || host.toLowerCase().replace(/^www\./, "");
     const bu = d.blackoutUnlock;
-    if (bu && bu.key === aw.key && bu.expiresAt > now && bu.domain === domain) {
-      return { ...base, blocked: false };
+    // postponed: slot paused for every site, normal per-site rules apply below
+    if (!(bu && bu.key === aw.key && bu.expiresAt > now)) {
+      return {
+        ...base,
+        blocked: true,
+        reason: "blackout",
+        label: aw.w.label || "Time slot",
+        canUnlock: !(bu && bu.key === aw.key),
+        endsAt: aw.endsAt,
+        domain,
+      };
     }
-    return {
-      ...base,
-      blocked: true,
-      reason: "blackout",
-      label: aw.w.label || "Time slot",
-      canUnlock: !(bu && bu.key === aw.key),
-      endsAt: aw.endsAt,
-      domain,
-    };
   }
 
   if (!dom) return { ...base, blocked: false };
@@ -159,10 +162,11 @@ async function unlock(tabId, url, msg) {
     await browser.storage.local.set({
       blackoutUnlock: {
         key: aw.key,
-        domain: st.domain,
         expiresAt: Math.min(now + minutes * 60000, st.endsAt),
       },
-      blackoutLog: [...d.blackoutLog, { ts: now, domain: st.domain, minutes, slotId: aw.w.id }].slice(-500),
+      blackoutLog: [...d.blackoutLog, { ts: now, domain: st.domain, minutes, slotId: aw.w.id }]
+        .filter((e) => e.ts > now - LOG_MAX_AGE_MS) // keep 90 days
+        .slice(-LOG_MAX_ENTRIES),
     });
   } else if (msg.mode === "tab") {
     const tu = await getTabUnlocks();

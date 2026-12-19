@@ -24,3 +24,16 @@ Goal: see if blocking changes behaviour, or just gets clicked through.
 - Install: release Android Firefox mostly installs AMO-listed add-ons only. Unlisted `.xpi` sideload is limited (unsure of options). Realistic routes: list on AMO, or USB `about:debugging` (temporary)
 - Manifest: `gecko` min 140 (desktop), `gecko_android` min 142 (data_collection_permissions support)
 - Check: popup UI and options page layout at phone width
+
+## Narrower host permissions (alternative, not started)
+- Today: content script `matches` on all http/https, which triggers "access your data on all websites". Removing `host_permissions` alone doesn't change the prompt.
+- Option: make host access optional. Request each domain via `permissions.request` when it's added to the blocklist, and register the content script dynamically (`scripting.registerContentScripts`).
+- Cost: extra permission popup per blocked domain. Needs `scripting` permission. More code.
+- Caveat: time slots block every site, so they still need all-sites access. Either keep that permission for time slots, or accept that slots only cover domains already granted.
+- Decision for now: keep broad access (personal tool, no network code).
+
+## Add-on ID (decided)
+- Published ID is `{5f85072a-3891-439a-b06e-7522c96a9f10}` (random GUID, no personal info, fine for a public listing). Dev builds use `gatekeeper-dev@local` via `scripts/build.sh dev`
+- The old `gatekeeper@local` signed install is a separate add-on. It doesn't share settings with the new one. Uninstall it after moving over, and optionally delete it on AMO
+- Migration: Export settings from the old install, install the new signed `.xpi`, Import (theme isn't exported)
+- IDs are permanent per add-on. Don't change again after the first public listing

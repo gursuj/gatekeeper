@@ -85,7 +85,7 @@
     clearInterval(countTimer);
     const s = state;
     const close = h("button", { onclick: () => send({ type: "leave" }) }, "❌ Close tab");
-    const later = h("button", { onclick: saveForLater }, "🔖 For later");
+    const later = h("button", { onclick: saveForLater }, "📋❌ For later");
     const leave = h("div", { class: "row" }, close, later);
     if (s.reason === "blackout") {
       const kids = [
@@ -95,7 +95,7 @@
       if (s.canUnlock) {
         kids.push(
           leave,
-          h("div", { class: "row" }, h("button", { onclick: startPause }, `🔓 Unlock ${s.domain} (once only)`))
+          h("div", { class: "row" }, h("button", { onclick: startPause }, "🔓 Postpone (once only)"))
         );
       } else {
         kids.push(h("p", { class: "muted" }, "You've already used your one unlock for this time slot."), leave);
@@ -112,7 +112,7 @@
   }
 
   async function saveForLater() {
-    const text = `${document.title || location.hostname}: ${location.href}`;
+    const text = location.href;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -168,7 +168,7 @@
     );
     const kids = [
       h("h1", {}, "For how long?"),
-      h("p", {}, s.reason === "blackout" ? `You get one unlock per time slot, and it ends by ${fmtTime(s.endsAt)} at the latest.` : s.domain),
+      h("p", {}, s.reason === "blackout" ? `One postpone per time slot. It unlocks every site and ends by ${fmtTime(s.endsAt)} at the latest.` : s.domain),
       h("div", { class: "row" }, ...presets),
       h("div", { class: "row" }, custom, customBtn),
     ];
