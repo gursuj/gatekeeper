@@ -109,6 +109,9 @@ $("save").addEventListener("click", async () => {
   render();
 });
 
+// no notifications on Android, so hide the setting that would do nothing
+if (!browser.notifications) $("notifyRow").hidden = true;
+
 // theme applies instantly, no Save needed
 $("theme").addEventListener("change", (e) => browser.storage.local.set({ theme: e.target.value }));
 

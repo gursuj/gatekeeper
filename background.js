@@ -223,6 +223,8 @@ async function recheckAll() {
 }
 
 async function notifyWarn(slotId) {
+  // Android has no notifications API, so there is no heads-up there
+  if (!browser.notifications) return;
   const d = await load();
   const w = d.timeslots.find((x) => x.id === slotId);
   if (!w) return;

@@ -17,13 +17,12 @@ Goal: see if blocking changes behaviour, or just gets clicked through.
 - Strict toggle per blackout window
 - Chrome port
 
-## Firefox for Android (findings, not started)
-- Works as-is: alarms, storage, popup, options page, content script overlay
-- Fix: `browser.notifications` missing on Android. Guard `notifyWarn` in `background.js`. No heads-up on mobile
-- Weaker: Android suspends background scripts, so time slot alarms can lag. Blocking still enforced on page load / visibility (state recomputed from clock)
-- Install: release Android Firefox mostly installs AMO-listed add-ons only. Unlisted `.xpi` sideload is limited (unsure of options). Realistic routes: list on AMO, or USB `about:debugging` (temporary)
-- Manifest: `gecko` min 140 (desktop), `gecko_android` min 142 (data_collection_permissions support)
-- Check: popup UI and options page layout at phone width
+## Android (Waterfox)
+- Done: skip notifications where the API is missing, hide that setting, mobile viewport for options and popup
+- Install: signed `.xpi` via install-from-file in Waterfox 1.2.13+ (see README)
+- Android suspends background scripts, so a time slot may not cover an open page until it reloads or regains focus
+- Not checked on a phone yet: popup, options layout, export/import, "For later"
+- Regular Firefox for Android: still needs a public AMO listing
 
 ## Narrower host permissions (alternative, not started)
 - Today: content script `matches` on all http/https, which triggers "access your data on all websites". Removing `host_permissions` alone doesn't change the prompt.

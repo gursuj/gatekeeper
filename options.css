@@ -8,15 +8,17 @@ textarea { width: 100%; box-sizing: border-box; font: 14px ui-monospace, monospa
   background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; }
 input[type=text], input[type=time], input[type=number], select { font: inherit; padding: 6px;
   background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; }
-label { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+label[hidden] { display: none; }
+label { gap: 12px; display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
 button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
   background: var(--card); color: var(--fg); cursor: pointer; }
 button:hover { background: var(--hover); }
 button.primary { background: var(--accent); border-color: var(--accent); color: #111827; font-weight: 600; margin-top: 24px; }
 button.primary:hover { background: var(--accent-hover); }
 .win { background: var(--card); border: 1px solid var(--border-soft); border-radius: 8px; padding: 10px; margin-bottom: 8px; display: grid; gap: 8px; }
+.win .days { display: flex; flex-wrap: wrap; row-gap: 6px; }
 .win .days label { display: inline-flex; margin: 0 8px 0 0; gap: 2px; }
-.win .times { display: flex; gap: 8px; align-items: center; }
+.win .times { flex-wrap: wrap; display: flex; gap: 8px; align-items: center; }
 #status, #backupStatus { margin-left: 12px; color: var(--ok); }
 #log { padding-left: 18px; font-size: 14px; }
 code { background: var(--card); padding: 1px 4px; border-radius: 4px; }

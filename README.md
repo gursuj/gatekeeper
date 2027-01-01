@@ -33,6 +33,16 @@ If the script hangs on "waiting for approval" or you cancel it, the upload alrea
 
 The signed install and the dev build use different IDs, so they keep separate settings. Use Export/Import to copy settings between them.
 
+## Waterfox on Android
+
+Needs Waterfox 1.2.13 or later. The signed `.xpi` stays installed after app restarts.
+
+1. Run `scripts/sign.sh` (bump `version` first if that version was already uploaded).
+2. Copy the `.xpi` from `dist/signed/` to the phone.
+3. In Waterfox, open Settings and choose the install add-on from file option, then pick the `.xpi`.
+
+No heads-up notification on Android. To move your settings over, export on desktop and import on the phone.
+
 ## Install
 
 Needs Firefox 140 or later (Android: 142).
