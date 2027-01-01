@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gatekeeper Site Blocker",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Block distracting sites. Choose unlock length every time, per domain.",
   "icons": { "48": "icon.svg", "96": "icon.svg" },
   "browser_specific_settings": {
