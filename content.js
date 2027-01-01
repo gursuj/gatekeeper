@@ -24,6 +24,9 @@
     .count { font-size: 56px; font-weight: 700; color: #f59e0b; margin: 16px 0; }
     .err { color: var(--err); margin-top: 8px; }
     .muted { font-size: 14px; }
+    .page { color: var(--fg); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box;
+      -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-bottom: 12px; }
+    .page:empty { display: none; }
   `;
 
   let host = null;
@@ -81,6 +84,13 @@
   const fmtTime = (ms) =>
     new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
+  // The title is often not there yet when the screen first appears, and changes on
+  // sites like YouTube, so this is called again whenever the page changes.
+  function updateTitle() {
+    const el = root?.querySelector(".page");
+    if (el && el.textContent !== document.title) el.textContent = document.title;
+  }
+
   function showBlocked() {
     clearInterval(countTimer);
     const s = state;
@@ -91,6 +101,7 @@
       const kids = [
         h("h1", {}, s.label),
         h("p", {}, `Everything is off limits until ${fmtTime(s.endsAt)}.`),
+        h("p", { class: "page" }),
       ];
       if (s.canUnlock) {
         kids.push(
@@ -101,13 +112,16 @@
         kids.push(h("p", { class: "muted" }, "You've already used your one unlock for this time slot."), leave);
       }
       setBody(...kids);
+      updateTitle();
     } else {
       setBody(
         h("h1", {}, `${s.domain} is blocked right now`),
+        h("p", { class: "page" }),
         h("p", {}, "Is this really what you want to be doing right now?"),
         leave,
         h("div", { class: "row" }, h("button", { onclick: startPause }, "🔓 Unlock…"))
       );
+      updateTitle();
     }
   }
 
@@ -188,12 +202,18 @@
     showBlocked();
     clearInterval(pauseTimer);
     pauseMedia();
-    pauseTimer = setInterval(pauseMedia, 500);
+    pauseTimer = setInterval(() => {
+      pauseMedia();
+      updateTitle();
+    }, 500);
     if (!observer) {
       // page tries to remove overlay → put back
       observer = new MutationObserver(() => {
         if (blocked && host && !host.isConnected) ensureHost();
-        if (blocked) addHideStyle();
+        if (blocked) {
+          addHideStyle();
+          updateTitle();
+        }
       });
       observer.observe(document, { childList: true, subtree: true });
     }

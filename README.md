@@ -1,4 +1,4 @@
-# Gatekeeper
+# Gatekeeper Site Blocker
 
 Gatekeeper is a Firefox extension that blocks distracting sites. When you open a blocked site, you choose how long to unlock it. You can also set time slots (like bedtime) where everything is blocked.
 
@@ -110,7 +110,7 @@ Files exported before the `windows` → `timeslots` rename won't bring their tim
 - `<all_urls>`: Firefox words this as "access your data on all websites". Why it's needed:
   - The block screen is a content script that runs on every http/https page. You pick blocked sites at runtime, so they can't be listed in the manifest.
   - Time slots block every site, so the script must be able to run anywhere.
-  - What it does with that access: reads the page URL (copied by "For later"), pauses `<video>`/`<audio>`, and draws the overlay.
+  - What it does with that access: reads the page URL (copied by "For later") and title (shown on the block screen), pauses `<video>`/`<audio>`, and draws the overlay.
   - There are no network calls in the code. Data stays in local extension storage. The log holds domains only.
 
 ## Limits
