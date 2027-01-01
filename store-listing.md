@@ -2,6 +2,13 @@
 
 Name: Gatekeeper Site Blocker
 
+## Screenshots (upload in this order)
+
+1. `docs/screenshots/1-block-screen.png`: The pause screen on a blocked site
+2. `docs/screenshots/2-preferences.png`: Blocked sites, allowed pages and time slots
+3. `docs/screenshots/3-settings-and-log.png`: Settings, backup and the unlock log
+4. `docs/screenshots/4-block-screen-dark.png`: The pause screen in dark mode
+
 ## Summary (250 characters max)
 
 Block distracting sites, then choose how long to unlock them each time. Set quiet hours that block everything, like bedtime. No account and no tracking. Your settings stay on your device.

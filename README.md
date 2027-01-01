@@ -4,6 +4,11 @@ Gatekeeper is a Firefox extension that blocks distracting sites. When you open a
 
 Settings and logs stay in local extension storage. The code makes no network requests.
 
+## Screenshots
+
+![Block screen](docs/screenshots/1-block-screen.png)
+![Preferences](docs/screenshots/2-preferences.png)
+
 ## Features
 
 - **Blocked domains.** Block a domain and its subdomains. `youtube.com` also covers `m.youtube.com`.
@@ -19,7 +24,7 @@ Settings and logs stay in local extension storage. The code makes no network req
 
 ## Dev and release builds
 
-- `scripts/build.sh dev` builds `dist/dev/` with ID `gatekeeper-dev@local` and name "Gatekeeper (dev)". Load `dist/dev/manifest.json` via `about:debugging`. It has its own settings and can run next to the signed install. Rerun the script, then click **Reload**, after code changes.
+- `scripts/build.sh dev` builds `dist/dev/` with ID `gatekeeper-dev@local` and name "[DEV] Gatekeeper". Load `dist/dev/manifest.json` via `about:debugging`. It has its own settings and can run next to the signed install. Rerun the script, then click **Reload**, after code changes.
 - `scripts/build.sh release` builds `dist/gatekeeper-<version>.zip` with the published ID, for manual AMO upload. Bump `version` in `manifest.json` first.
 - `scripts/sign.sh` builds, then signs an unlisted version on AMO and saves the `.xpi` to `dist/signed/`. Run `npm install` once. Put `WEB_EXT_API_KEY` (JWT issuer) and `WEB_EXT_API_SECRET` (JWT secret) from AMO > Tools > Manage API Keys in a `.env` file in this folder. It is gitignored.
 

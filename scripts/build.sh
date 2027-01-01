@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: scripts/build.sh dev|release
-#   dev     -> dist/dev/ (dir, id gatekeeper-dev@local, name "Gatekeeper (dev)"). Load its manifest.json via about:debugging.
+#   dev     -> dist/dev/ (dir, id gatekeeper-dev@local, name "[DEV] Gatekeeper"). Load its manifest.json via about:debugging.
 #   release -> dist/release/ (dir) + dist/gatekeeper-<version>.zip (id from manifest.json). Zip is for manual AMO upload; dir is for web-ext sign.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,7 +16,11 @@ import json
 p = "dist/dev/manifest.json"
 m = json.load(open(p))
 m["browser_specific_settings"]["gecko"]["id"] = "$DEV_ID"
-m["name"] += " (dev)"
+m["name"] = m["action"]["default_title"] = "[DEV] Gatekeeper"
+o = "dist/dev/options.html"
+s = open(o).read().replace("<title>Gatekeeper options</title>", "<title>[DEV] Gatekeeper options</title>")
+s = s.replace("<h1>Gatekeeper</h1>", "<h1>[DEV] Gatekeeper</h1>")
+open(o, "w").write(s)
 json.dump(m, open(p, "w"), indent=2)
 PY
     echo "Built dist/dev. about:debugging -> Load Temporary Add-on -> dist/dev/manifest.json"
